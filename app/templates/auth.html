@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account · TentFlow SaaS</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body data-auth-mode="{{ auth_mode }}" data-token="{{ token | default('') }}">
+  <div class="auth-shell">
+    <div id="authCard" class="auth-card {% if auth_mode == 'register' %}wide{% endif %}">
+      <div class="auth-header">
+        <a href="/" style="display:inline-block;">
+          <div class="brand-mark">TF</div>
+        </a>
+        <h2 id="authTitle">TentFlow</h2>
+        <p id="authSubtitle">Universal Tent House Management SaaS</p>
+      </div>
+
+      <div id="authContent"></div>
+      <div id="authFooter" class="auth-footer"></div>
+    </div>
+  </div>
+
+  <script>
+    const mode = document.body.getAttribute('data-auth-mode');
+    const urlToken = document.body.getAttribute('data-token') || new URLSearchParams(window.location.search).get('token') || '';
+
+    function esc(v) {
+      return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    async function authApi(url, payload) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || data.detail || 'Request failed');
+        err.details = data.details || {};
+        throw err;
+      }
+      return data;
+    }
+
+    function renderLogin() {
+      document.getElementById('authTitle').textContent = 'Sign In to Your Workspace';
+      document.getElementById('authSubtitle').textContent = 'Access your private tent house operations & analytics';
+      document.getElementById('authContent').innerHTML = `
+        <form id="loginForm" class="form-grid" onsubmit="handleLogin(event)">
+          <div class="form-field full">
+            <label>Email Address *</label>
+            <input class="input" type="email" name="email" required placeholder="owner@yourtenthouse.com" />
+          </div>
+          <div class="form-field full">
+            <label>Password *</label>
+            <input class="input" type="password" name="password" required placeholder="Enter your password" />
+          </div>
+          <div class="form-field full" style="flex-direction:row;justify-content:flex-end;">
+            <a href="/forgot-password" style="font-size:12.5px;">Forgot password?</a>
+          </div>
+          <div id="authMsg" class="form-field full"></div>
+          <div class="form-field full">
+            <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">Sign In</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('authFooter').innerHTML = `
+        New tent house business? <a href="/register"><strong>Create a Workspace</strong></a>
+      `;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById('authMsg');
+      msgEl.innerHTML = '';
+      const fd = new FormData(e.target);
+      try {
+        const res = await authApi('/api/auth/login', {
+          email: fd.get('email').trim(),
+          password: fd.get('password'),
+        });
+        const role = res.user?.role;
+        if (role === 'PLATFORM_SUPER_ADMIN') {
+          window.location.href = '/admin';
+        } else if (role === 'OWNER' && !res.user?.tenant?.onboarding_completed) {
+          window.location.href = '/onboarding';
+        } else {
+          window.location.href = '/dashboard';
+        }
+      } catch (err) {
+        let resendBtn = '';
+        if (err.details?.code === 'EMAIL_NOT_VERIFIED') {
+          resendBtn = `<div style="margin-top:8px;"><button type="button" class="btn btn-secondary btn-sm" onclick="triggerResend('${esc(err.details.email)}')">Resend Verification Link</button></div>`;
+        }
+        msgEl.innerHTML = `<div class="alert-box alert-error">${esc(err.message)}${resendBtn}</div>`;
+      }
+    }
+
+    async function triggerResend(email) {
+      const msgEl = document.getElementById('authMsg');
+      try {
+        const res = await authApi('/api/auth/resend-verification', { email });
+        const linkHtml = res.verification_url
+          ? `<div style="margin-top:8px;">Verification Link: <a href="${esc(res.verification_url)}"><strong>Verify Email Now</strong></a></div>`
+          : '';
+        msgEl.innerHTML = `<div class="alert-box alert-info">${esc(res.message)}${linkHtml}</div>`;
+      } catch (err) {
+        msgEl.innerHTML = `<div class="alert-box alert-error">${esc(err.message)}</div>`;
+      }
+    }
+
+    function renderRegister() {
+      document.getElementById('authTitle').textContent = 'Create Business Workspace';
+      document.getElementById('authSubtitle').textContent = 'Launch an isolated account for your tent house business';
+      document.getElementById('authContent').innerHTML = `
+        <form id="registerForm" class="form-grid" onsubmit="handleRegister(event)">
+          <div class="form-field">
+            <label>Owner Name *</label>
+            <input class="input" name="owner_name" required minlength="2" placeholder="e.g., Rajesh Mishra" />
+          </div>
+          <div class="form-field">
+            <label>Business Name *</label>
+            <input class="input" name="business_name" required minlength="2" placeholder="e.g., Mishra Ji Tent House" />
+          </div>
+          <div class="form-field">
+            <label>Email Address *</label>
+            <input class="input" type="email" name="email" required placeholder="owner@mishratents.com" />
+          </div>
+          <div class="form-field">
+            <label>Phone (10 digits) *</label>
+            <input class="input" name="phone" required pattern="[0-9]{10}" maxlength="10" placeholder="9876543210" />
+          </div>
+          <div class="form-field full">
+            <label>Business Address</label>
+            <input class="input" name="address" placeholder="City, State" />
+          </div>
+          <div class="form-field">
+            <label>Password * (8+ chars, letter &amp; digit)</label>
+            <input class="input" type="password" name="password" required minlength="8" placeholder="Create strong password" />
+          </div>
+          <div class="form-field">
+            <label>Confirm Password *</label>
+            <input class="input" type="password" name="confirm_password" required minlength="8" placeholder="Repeat password" />
+          </div>
+          <div id="authMsg" class="form-field full"></div>
+          <div class="form-field full">
+            <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">Create Workspace</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('authFooter').innerHTML = `
+        Already have an account? <a href="/login"><strong>Sign In</strong></a>
+      `;
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById('authMsg');
+      msgEl.innerHTML = '';
+      const fd = new FormData(e.target);
+      try {
+        const res = await authApi('/api/auth/register', {
+          owner_name: fd.get('owner_name').trim(),
+          business_name: fd.get('business_name').trim(),
+          email: fd.get('email').trim(),
+          phone: fd.get('phone').trim(),
+          address: fd.get('address').trim(),
+          password: fd.get('password'),
+          confirm_password: fd.get('confirm_password'),
+        });
+        const verifyBlock = res.verification_url
+          ? `<div style="margin-top:10px;">Email verification is required before login.<br><a class="btn btn-primary btn-sm" style="margin-top:8px;" href="${esc(res.verification_url)}">Verify Email Address</a></div>`
+          : `<div style="margin-top:8px;">Check your inbox for the verification link before signing in.</div>`;
+        document.getElementById('authContent').innerHTML = `
+          <div class="alert-box alert-info">
+            <strong>${esc(res.message)}</strong>
+            ${verifyBlock}
+          </div>
+          <a href="/login" class="btn btn-secondary" style="width:100%;">Go to Login</a>
+        `;
+      } catch (err) {
+        msgEl.innerHTML = `<div class="alert-box alert-error">${esc(err.message)}</div>`;
+      }
+    }
+
+    async function renderVerifyEmail() {
+      document.getElementById('authTitle').textContent = 'Email Verification';
+      document.getElementById('authSubtitle').textContent = 'Confirm your email address to activate login access';
+      const content = document.getElementById('authContent');
+      if (urlToken) {
+        content.innerHTML = `<div class="empty-state">Verifying your email...</div>`;
+        try {
+          const res = await authApi('/api/auth/verify-email', { token: urlToken });
+          content.innerHTML = `
+            <div class="alert-box alert-info"><strong>${esc(res.message)}</strong><br>Account: ${esc(res.email)}</div>
+            <a href="/login" class="btn btn-primary" style="width:100%;">Continue to Sign In</a>
+          `;
+        } catch (err) {
+          content.innerHTML = `
+            <div class="alert-box alert-error">${esc(err.message)}</div>
+            <a href="/login" class="btn btn-secondary" style="width:100%;">Back to Login</a>
+          `;
+        }
+      } else {
+        content.innerHTML = `
+          <form onsubmit="handleManualVerify(event)" class="form-grid">
+            <div class="form-field full">
+              <label>Verification Token *</label>
+              <input class="input" name="token" required placeholder="Paste verification token" />
+            </div>
+            <div id="authMsg" class="form-field full"></div>
+            <div class="form-field full">
+              <button type="submit" class="btn btn-primary" style="width:100%;">Verify Email</button>
+            </div>
+          </form>
+        `;
+      }
+      document.getElementById('authFooter').innerHTML = `<a href="/login">Back to Sign In</a>`;
+    }
+
+    async function handleManualVerify(e) {
+      e.preventDefault();
+      const token = new FormData(e.target).get('token').trim();
+      window.location.href = `/verify-email?token=${encodeURIComponent(token)}`;
+    }
+
+    function renderForgotPassword() {
+      document.getElementById('authTitle').textContent = 'Reset Password';
+      document.getElementById('authSubtitle').textContent = 'Enter your registered email to receive a reset link';
+      document.getElementById('authContent').innerHTML = `
+        <form onsubmit="handleForgotPassword(event)" class="form-grid">
+          <div class="form-field full">
+            <label>Email Address *</label>
+            <input class="input" type="email" name="email" required placeholder="owner@yourtenthouse.com" />
+          </div>
+          <div id="authMsg" class="form-field full"></div>
+          <div class="form-field full">
+            <button type="submit" class="btn btn-primary" style="width:100%;">Send Reset Link</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('authFooter').innerHTML = `<a href="/login">Back to Sign In</a>`;
+    }
+
+    async function handleForgotPassword(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById('authMsg');
+      const email = new FormData(e.target).get('email').trim();
+      try {
+        const res = await authApi('/api/auth/forgot-password', { email });
+        const devLink = res.reset_url
+          ? `<div style="margin-top:8px;"><a class="btn btn-primary btn-sm" href="${esc(res.reset_url)}">Open Password Reset</a></div>`
+          : '';
+        msgEl.innerHTML = `<div class="alert-box alert-info">${esc(res.message)}${devLink}</div>`;
+      } catch (err) {
+        msgEl.innerHTML = `<div class="alert-box alert-error">${esc(err.message)}</div>`;
+      }
+    }
+
+    function renderResetPassword() {
+      document.getElementById('authTitle').textContent = 'Set New Password';
+      document.getElementById('authSubtitle').textContent = 'Choose a new password for your TentFlow account';
+      document.getElementById('authContent').innerHTML = `
+        <form onsubmit="handleResetPassword(event)" class="form-grid">
+          <div class="form-field full">
+            <label>Reset Token *</label>
+            <input class="input" name="token" required value="${esc(urlToken)}" />
+          </div>
+          <div class="form-field full">
+            <label>New Password * (8+ chars, letter &amp; digit)</label>
+            <input class="input" type="password" name="new_password" required minlength="8" />
+          </div>
+          <div class="form-field full">
+            <label>Confirm New Password *</label>
+            <input class="input" type="password" name="confirm_password" required minlength="8" />
+          </div>
+          <div id="authMsg" class="form-field full"></div>
+          <div class="form-field full">
+            <button type="submit" class="btn btn-primary" style="width:100%;">Update Password</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('authFooter').innerHTML = `<a href="/login">Back to Sign In</a>`;
+    }
+
+    async function handleResetPassword(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById('authMsg');
+      const fd = new FormData(e.target);
+      try {
+        const res = await authApi('/api/auth/reset-password', {
+          token: fd.get('token').trim(),
+          new_password: fd.get('new_password'),
+          confirm_password: fd.get('confirm_password'),
+        });
+        document.getElementById('authContent').innerHTML = `
+          <div class="alert-box alert-info">${esc(res.message)}</div>
+          <a href="/login" class="btn btn-primary" style="width:100%;">Sign In Now</a>
+        `;
+      } catch (err) {
+        msgEl.innerHTML = `<div class="alert-box alert-error">${esc(err.message)}</div>`;
+      }
+    }
+
+    if (mode === 'login') renderLogin();
+    else if (mode === 'register') renderRegister();
+    else if (mode === 'verify-email') renderVerifyEmail();
+    else if (mode === 'forgot-password') renderForgotPassword();
+    else if (mode === 'reset-password') renderResetPassword();
+  </script>
+</body>
+</html>

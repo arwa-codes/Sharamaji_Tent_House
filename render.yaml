@@ -1,0 +1,37 @@
+databases:
+  - name: tentflow-db
+    databaseName: tentflow
+    user: tentflow_user
+    # Render Free PostgreSQL ($0) expires after 30 days and has NO automated backups.
+    # Upgrade to 'basic-256mb' ($6/mo + ~$0.30/GB/mo storage) for persistent storage & PITR backups.
+    plan: free
+
+services:
+  - type: web
+    name: tentflow
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tentflow-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: APP_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false

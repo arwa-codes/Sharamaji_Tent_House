@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TentFlow · Universal Tent House Management SaaS</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <header class="landing-nav">
+    <div class="landing-nav-inner">
+      <a href="/" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text-main);">
+        <div class="brand-mark">TF</div>
+        <div>
+          <strong style="font-size:16px;font-family:'Plus Jakarta Sans',sans-serif;">TentFlow</strong>
+          <div style="font-size:11px;color:var(--text-secondary);">Tent House SaaS Platform</div>
+        </div>
+      </a>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/login" class="btn btn-secondary btn-sm">Sign In</a>
+        <a href="/register" class="btn btn-primary btn-sm">Create Workspace</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="landing-container">
+    <section class="hero-section">
+      <div class="hero-badge">Multi-Tenant Tent &amp; Event Rental Platform</div>
+      <h1 class="hero-title">
+        Run Your Tent House With <span class="gradient-text">Zero Overbooking</span> &amp; Complete Data Privacy
+      </h1>
+      <p class="hero-subtitle">
+        TentFlow gives every tent and event rental business its own private workspace — manage customers, track stock day-by-day, prevent booking clashes, settle payments, and audit damaged returns from one dark-mode command center.
+      </p>
+      <div class="hero-cta-row">
+        <a href="/register" class="btn btn-primary" style="padding:12px 24px;font-size:14px;">Register Your Business</a>
+        <a href="/login" class="btn btn-secondary" style="padding:12px 24px;font-size:14px;">Sign In to Workspace</a>
+      </div>
+
+      <div class="feature-grid-3">
+        <div class="feature-card">
+          <div class="kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h3>Strict Tenant Isolation</h3>
+          <p>Every business gets an isolated PostgreSQL workspace ID, dedicated customer directory, and backend-enforced access control.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          </div>
+          <h3>Anti-Overbooking Engine</h3>
+          <p>Calculates real-time day-by-day availability across overlapping dates while accounting for broken or maintenance units.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="kpi-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <h3>Payments, Returns &amp; Staff RBAC</h3>
+          <p>Manage deposits, discounts, late charges, missing-item closure locks, and granular Owner &amp; Staff permissions.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="tenant-showcase">
+      <div>
+        <h2 style="font-size:20px;margin-bottom:6px;">Built for Independent Tent Houses Everywhere</h2>
+        <p style="margin:0;color:var(--text-secondary);font-size:13.5px;">
+          Whether you run <strong>Sharma Ji Tent House</strong>, <strong>Mishra Ji Tent House</strong>, or <strong>Gupta Tent House</strong> — launch your private workspace in under a minute.
+        </p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <span class="pill pill-green">Sharma Ji Tent House</span>
+        <span class="pill pill-indigo">Mishra Ji Tent House</span>
+        <span class="pill pill-amber">Gupta Tent House</span>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top:1px solid var(--border-light);padding:24px;text-align:center;color:var(--text-secondary);font-size:12.5px;">
+    TentFlow Multi-Tenant SaaS · Powered by FastAPI &amp; PostgreSQL · <a href="/login">Workspace Login</a> · <a href="/register">Register Business</a>
+  </footer>
+</body>
+</html>
